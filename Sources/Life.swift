@@ -147,6 +147,7 @@ extension Companion {
         if touchEnabled,let down = touch.down,!petView.dragging,!touch.lifted,t-down >= 0.5 {
             touch.lifted = true; performHabit(.lift,at:t)
         }
+        if zoom == nil && lookStarted == nil && secretTick(t,p) {return true}
         if let m = moment {
             if m.automatic && m.kind == .nap && !clickThrough && panel.frame.contains(p) {
                 clearMoment(); rest(); return false

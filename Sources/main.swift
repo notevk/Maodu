@@ -223,6 +223,8 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
     var pauseBegan: TimeInterval?
     var reduceMotion = false
     var routine = Routine()
+    var secrets = Secrets()
+    var simulateSecrets = false
     var touch = Touch()
     var touchEnabled = true
     var moment:Moment?
@@ -298,6 +300,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         NotificationCenter.default.addObserver(self, selector: #selector(screenChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         playback.play(0, now: now); scheduleGesture()
         homeX = panel.frame.minX
+        secrets.enabled = defaults.object(forKey:"secretLife") as? Bool ?? true
         routine.enabled = !testing && (defaults.object(forKey:"dayEnabled") as? Bool ?? true)
         routine.midnight = defaults.bool(forKey:"midnight")
         routine.lastMorning = defaults.string(forKey:"lastMorning") ?? ""
@@ -323,6 +326,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
     func updateTimer() {
         let shouldStop = hidden || (isPaused && edgeDock == nil) || displaySleeping
         if shouldStop {
+            secrets.reset()
             touch = Touch()
             stopTrip()
             curiosity = Curiosity()
@@ -539,6 +543,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         crazy.image = NSImage(systemSymbolName:"bolt.fill",accessibilityDescription:nil)
         menu.addItem(crazy)
         menu.addItem(lifeMenu())
+        menu.addItem(secretsMenu())
         menu.addItem(explorerMenu())
         menu.addItem(item("Curiosity · Follow pointer", #selector(toggleCuriosity), checked: curious))
         menu.addItem(item("Occasional playful jumps", #selector(togglePlayful), checked: playful))
@@ -586,6 +591,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         keepOnScreen(); homeX = panel.frame.minX; savePosition()
     }
     @objc func toggleClickThrough() {
+        secrets.reset()
         stopTrip()
         resetAttention()
         clickThrough.toggle()
@@ -711,6 +717,22 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         petView.finishPlacement()
         check(moment?.kind == .land,"landing")
         touch = Touch(); resetPosition(); reduceMotion = originalMotion
+        reduceMotion = false; simulateSecrets = true; secrets = Secrets()
+        let baseTime = now
+        _ = secretTick(baseTime,far)
+        check(secretTick(baseTime+46,far) && moment?.kind.isSecret == true,"auto secret")
+        check(secretTick(baseTime+46.1,nearby) && moment?.kind == .innocent,"caught")
+        clearMoment(); simulateSecrets = false; reduceMotion = originalMotion
+        performHabit(.box,at:now)
+        if !reduceMotion {
+            advance(at:now+1.6,pointer:far)
+            check(petView.pose == Pose(row:11,column:10),"peek box")
+            performHabit(.bed,at:now)
+            advance(at:now+1,pointer:nearby)
+            check(petView.pose == Pose(row:11,column:11),"bed stays on manual preview")
+            wakePet(); check(moment == nil && playback.row == 3,"wake")
+            play(0)
+        }
         check(!panel.isOpaque && panel.backgroundColor == .clear, "transparent panel")
         check(panel.level == .floating, "floating level")
         check(!panel.canBecomeKey && !panel.canBecomeMain, "no focus stealing")
@@ -803,7 +825,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
             hidden = false; updateTimer()
             screenSleep(); check(timer == nil, "display sleep stops timer"); screenWake()
             check(makeMenu().items.contains(where: { $0.title == "Launch at login" || $0.title.contains("approval needed") }), "login setting")
-            let output: [String: Any] = ["passed": failures.isEmpty, "failures": failures, "version": version, "posesLoaded": Artwork.counts.reduce(0,+)+16, "platform": ProcessInfo.processInfo.operatingSystemVersionString, "test": "native AppKit touch, pickup, landing, zoomies, walking, interruption, home, curiosity, playback, window, drag, edge tuck/hover/pop-out integration, hit-testing and timer smoke test", "notTested": ["physical mouse dragging and hover", "login registration", "Intel runtime", "other macOS releases", "notarization"]]
+            let output: [String: Any] = ["passed": failures.isEmpty, "failures": failures, "version": version, "posesLoaded": Artwork.counts.reduce(0,+)+16, "platform": ProcessInfo.processInfo.operatingSystemVersionString, "test": "native AppKit secret play, box, bed, touch, pickup, landing, zoomies, walking, interruption, home, curiosity, playback, window, drag, edge tuck/hover/pop-out integration, hit-testing and timer smoke test", "notTested": ["physical mouse dragging and hover", "login registration", "Intel runtime", "other macOS releases", "notarization"]]
             var reportPath = Bundle.main.object(forInfoDictionaryKey: "MaoduSmokeReport") as? String
             if let index = CommandLine.arguments.firstIndex(of: "--test-report"), index + 1 < CommandLine.arguments.count { reportPath = CommandLine.arguments[index + 1] }
             if let reportPath, let data = try? JSONSerialization.data(withJSONObject: output, options: [.prettyPrinted, .sortedKeys]) {

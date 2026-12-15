@@ -56,7 +56,7 @@ import AppKit
             do { try renderEdgeChecks(resources: URL(fileURLWithPath: CommandLine.arguments[index + 1]), output: URL(fileURLWithPath: CommandLine.arguments[destination + 1])) }
             catch { check(false, "native rendering: \(error)") }
         }
-        let result: [String: Any] = ["passed": failures.isEmpty, "checks": checks, "failures": failures, "version": "1.5.0"]
+        let result: [String: Any] = ["passed": failures.isEmpty, "checks": checks, "failures": failures, "version": "1.6.0"]
         let data = try! JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys])
         print(String(data: data, encoding: .utf8)!)
         if !failures.isEmpty { exit(1) }

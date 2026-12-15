@@ -2,6 +2,16 @@ import AppKit
 import ImageIO
 
 func checkLife(_ check:(Bool,String)->Void) throws {
+    var secrets = Secrets()
+    check(secrets.sample(.zero,at:0,busy:false,performing:false) == .none,"start")
+    check(secrets.sample(.zero,at:44,busy:false,performing:false) == .none,"wait")
+    check(secrets.sample(.zero,at:46,busy:true,performing:false) == .none,"avoid interrupt")
+    check(secrets.sample(.zero,at:47,busy:false,performing:false) == .perform,"start secret")
+    check(secrets.sample(NSPoint(x:2,y:1),at:48,busy:true,performing:true) == .none,"ignore jitter")
+    check(secrets.sample(NSPoint(x:20,y:1),at:49,busy:true,performing:true) == .caught,"caught")
+    check(secrets.sample(NSPoint(x:20,y:1),at:110,busy:false,performing:false) == .none,"cooldown")
+    secrets.enabled = false
+    check(secrets.sample(.zero,at:300,busy:false,performing:false) == .none,"disabled")
     let art = try Artwork(url:URL(fileURLWithPath:"Resources/maodu-spritesheet.png"))
     let size = NSSize(width:144,height:156)
     for col in 0..<16 {
