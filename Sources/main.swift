@@ -20,11 +20,11 @@ final class Artwork {
               cg.width == 1536, cg.height == 2288 else {
             throw NSError(domain: "Maodu", code: 1, userInfo: [NSLocalizedDescriptionKey: "Maodu’s artwork is missing or invalid. Please reinstall the complete app."])
         }
-        sheet = cg
+        sheet = try SpriteDecoder.decode(cg)
         for row in 0..<11 {
             for col in 0..<Self.counts[row] {
                 let key = PoseKey(row: row, column: col)
-                guard let crop = cg.cropping(to: CGRect(x: col * 192, y: row * 208, width: 192, height: 208)) else {
+                guard let crop = sheet.cropping(to: CGRect(x: col * 192, y: row * 208, width: 192, height: 208)) else {
                     throw NSError(domain: "Maodu", code: 2)
                 }
                 images[key] = NSImage(cgImage: crop, size: NSSize(width: 192, height: 208))
@@ -54,6 +54,11 @@ struct Playback {
         [0.24, 0.18, 0.22, 0.22, 0.22, 0.26],
         [0.24, 0.24, 0.24, 0.24, 0.24, 0.26]
     ]
+    mutating func run(_ direction: Int, began: Bool, now: TimeInterval) {
+        // The two rows are mirrored and have identical footfall timings.
+        if began || !(1...2).contains(row) { started = now }
+        row = direction
+    }
     func duration() -> TimeInterval { Self.durations[row].reduce(0, +) }
     func pose(at now: TimeInterval, looping: Bool = false) -> Pose {
         var elapsed = max(0, now - started)
@@ -174,6 +179,10 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var lookStarted: TimeInterval?
     var isPaused = false
     var hidden = false
+    var curiosity = Curiosity()
+    var curious = UserDefaults.standard.object(forKey: "curious") as? Bool ?? true
+    var clickThrough = false
+    var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev" }
     var displaySleeping = false
     var pauseBegan: TimeInterval?
     var reduceMotion = false
@@ -255,10 +264,11 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func updateTimer() {
         let shouldStop = hidden || (isPaused && edgeDock == nil) || displaySleeping
         if shouldStop {
+            curiosity = Curiosity()
             if pauseBegan == nil { pauseBegan = now }
             timer?.invalidate(); timer = nil
             // Let the visible paused pet remain draggable. No polling while paused.
-            panel?.ignoresMouseEvents = hidden
+            panel?.ignoresMouseEvents = hidden || clickThrough
             return
         }
         if let pausedAt = pauseBegan {
@@ -275,8 +285,10 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
         RunLoop.main.add(newTimer, forMode: .eventTracking)
     }
     @objc func tick() {
-        let time = now
-        let edgeHandled = updateEdgeDock(at: time, pointer: NSEvent.mouseLocation)
+        advance(at: now, pointer: NSEvent.mouseLocation)
+    }
+    func advance(at time: TimeInterval, pointer: NSPoint) {
+        let edgeHandled = updateEdgeDock(at: time, pointer: pointer)
         if edgeHandled {
             // Edge playback owns the pose until the pop-out completes.
         } else if !reduceMotion, !isPaused, petView.dragging {
@@ -287,16 +299,18 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
             else { lookStarted = nil; playback.play(0, now: time); scheduleGesture() }
         } else if !reduceMotion, !isPaused {
             if playback.row != 0 && time - playback.started >= playback.duration() { playback.play(0, now: time) }
-            if time >= nextGesture && playback.row == 0 && !petView.dragging {
+            let attention = curious && !clickThrough && playback.row == 0 && petView.mouseStart == nil
+                ? curiosity.update(at: time, pointer: pointer, frame: panel.frame) : nil
+            if attention == nil && time >= nextGesture && playback.row == 0 && petView.mouseStart == nil {
                 let choices = playful ? [3, 4, 6, 7, 8] : [6, 7, 8]
                 playback.play(choices.randomElement()!, now: time); scheduleGesture()
             }
-            petView.pose = playback.pose(at: time)
+            petView.pose = attention ?? playback.pose(at: time)
         }
         // Pass clicks through transparent pixels. This reads cursor position only;
         // it does not install global input monitors or request Accessibility access.
-        if petView.mouseStart == nil {
-            let mouse = NSEvent.mouseLocation
+        if !clickThrough && petView.mouseStart == nil {
+            let mouse = pointer
             let local = NSPoint(x: mouse.x - panel.frame.minX, y: mouse.y - panel.frame.minY)
             if let dock = edgeDock {
                 panel.ignoresMouseEvents = !dock.workspace.contains(mouse) || !panel.frame.contains(mouse)
@@ -305,7 +319,19 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
     }
+    func resetAttention() {
+        curiosity = Curiosity()
+        if !isPaused && !reduceMotion && edgeDock == nil && lookStarted == nil && playback.row == 0 {
+            petView.pose = playback.pose(at: now)
+        }
+    }
+    @objc func toggleCuriosity() {
+        curious.toggle()
+        defaults.set(curious, forKey: "curious")
+        resetAttention()
+    }
     func play(_ row: Int) {
+        resetAttention()
         guard !isPaused, !reduceMotion else { return }
         if edgeDock != nil { bringOutOfHiding() }
         lookStarted = nil
@@ -314,11 +340,12 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func dragMoved(row: Int, began: Bool) {
         guard !isPaused, !reduceMotion else { return }
         lookStarted = nil
-        if began || playback.row != row { playback.play(row, now: now) }
+        playback.run(row, began: began, now: now)
         // Also render from drag events, so playback stays responsive during tracking.
         petView.pose = playback.pose(at: now, looping: true)
     }
     func dragFinished() {
+        resetAttention()
         lookStarted = nil
         playback.play(0, now: now); scheduleGesture()
         if !isPaused, !reduceMotion { petView.pose = Pose(row: 0, column: 0) }
@@ -357,11 +384,14 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return false
         }
         if dock.phase == .popping && oldPhase != .popping && animated { playback.play(4, now: time) }
-        panel.setFrameOrigin(presentation.origin)
+        let bob = animated && dock.phase == .peeking ? (sin((time - dock.started) * 1.8) * 7).rounded() / 10 : 0
+        // Still process hover on every tick, even when no redraw is needed.
+        if oldPhase == .peeking && dock.phase == .peeking && petView.headBob == bob { return true }
+        if oldPhase != .peeking || dock.phase != .peeking { panel.setFrameOrigin(presentation.origin) }
         petView.headFraction = presentation.headFraction
         petView.peekEdge = dock.edge
         petView.edgeClip = dock.workspace.offsetBy(dx: -presentation.origin.x, dy: -presentation.origin.y)
-        petView.headBob = animated && dock.phase == .peeking ? sin((time - dock.started) * 1.8) * 0.7 : 0
+        petView.headBob = bob
         if animated && dock.phase == .popping { petView.pose = playback.pose(at: time) }
         petView.needsDisplay = true
         return true
@@ -397,6 +427,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.setFrameOrigin(NSPoint(x: min(max(panel.frame.minX, frame.minX), frame.maxX - panel.frame.width), y: min(max(panel.frame.minY, frame.minY), frame.maxY - panel.frame.height)))
     }
     @objc func resetPosition() {
+        resetAttention()
         if edgeDock != nil { clearEdgePresentation(); updateTimer() }
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         let area = screen.visibleFrame
@@ -406,6 +437,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func screenSleep() { displaySleeping = true; updateTimer() }
     @objc func screenWake() { displaySleeping = false; if edgeDock == nil { keepOnScreen() }; updateTimer() }
     @objc func motionChanged() {
+        resetAttention()
         reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         lookStarted = nil; playback.play(0, now: now); petView.pose = Pose(row: 0, column: 0)
     }
@@ -426,6 +458,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(item(hidden ? "Show Maodu" : "Hide Maodu", #selector(toggleVisibility)))
         menu.addItem(item(isPaused ? "Resume animations" : "Pause animations", #selector(togglePause)))
         menu.addItem(item("Wave hello", #selector(wave)))
+        menu.addItem(item("Curiosity · Follow pointer", #selector(toggleCuriosity), checked: curious))
         menu.addItem(item("Occasional playful jumps", #selector(togglePlayful), checked: playful))
         menu.addItem(item("Peekaboo at screen edges", #selector(toggleEdgePeek), checked: edgePeekEnabled))
         if edgeDock != nil { menu.addItem(item("Pop out of hiding", #selector(bringOutOfHiding))) }
@@ -434,6 +467,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
             sizeMenu.addItem(item(label, #selector(changeSize(_:)), checked: Int(size) == value, tag: value))
         }
         sizes.submenu = sizeMenu; menu.addItem(sizes)
+        menu.addItem(item("Click through Maodu", #selector(toggleClickThrough), checked: clickThrough))
         menu.addItem(item("Always on top", #selector(toggleTop), checked: top))
         menu.addItem(item("Show on all desktops", #selector(toggleSpaces), checked: allSpaces))
         menu.addItem(item("Reset position", #selector(resetPosition)))
@@ -468,6 +502,13 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
         panel.setFrame(NSRect(x: old.midX - size / 2, y: old.minY, width: size, height: size * 208 / 192), display: true)
         keepOnScreen(); savePosition()
     }
+    @objc func toggleClickThrough() {
+        resetAttention()
+        clickThrough.toggle()
+        if clickThrough { bringOutOfHiding() }
+        panel.ignoresMouseEvents = clickThrough || hidden
+        status.button?.toolTip = clickThrough ? "Maodu — click here to turn off click-through" : "Maodu — click for settings"
+    }
     @objc func toggleTop() { defaults.set(!top, forKey: "alwaysOnTop"); applyWindowOptions() }
     @objc func toggleSpaces() { defaults.set(!allSpaces, forKey: "allSpaces"); applyWindowOptions() }
     @objc func openLoginSettings() { SMAppService.openSystemSettingsLoginItems() }
@@ -483,6 +524,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } catch { message("Launch at login couldn’t be changed", error.localizedDescription + "\nYou can also add Maodu manually in System Settings → General → Login Items.") }
     }
     @objc func lookPreview() {
+        resetAttention()
         guard !isPaused, !reduceMotion else { return }
         bringOutOfHiding()
         lookStarted = now
@@ -494,7 +536,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true); alert.runModal()
     }
     @objc func about() {
-        message("Maodu · 毛肚", "Your little silver tabby companion.\nVersion 1.1.0 · macOS 13 or later\n\nDrag Maodu to move him and see him run. Click to wave. Right-click him or use the paw in the menu bar for options.\n\nOriginal Maodu artwork: 73 poses. Runs entirely on your Mac, without ChatGPT, typing, voice, accounts or internet.\n\nThis personal build is ad-hoc signed, not Apple-notarized. Launch at login is optional and off until you enable it.")
+        message("Maodu · 毛肚", "Your little silver tabby companion.\nVersion \(version) · macOS 13 or later\n\nMove the pointer nearby and pause for a head tilt. Drag Maodu to see him run. Click to wave. Right-click him or use the paw in the menu bar for options.\n\nOriginal Maodu artwork: 73 poses. Runs entirely on your Mac, without ChatGPT, typing, voice, accounts or internet.\n\nThis personal build is ad-hoc signed, not Apple-notarized. Launch at login is optional and off until you enable it.")
     }
     @objc func quit() { NSApp.terminate(nil) }
     func applicationWillTerminate(_ notification: Notification) { timer?.invalidate(); savePosition() }
@@ -502,6 +544,30 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func runSmokeTest() {
         var failures: [String] = []
         func check(_ condition: Bool, _ label: String) { if !condition { failures.append(label) } }
+        toggleClickThrough(); tick()
+        check(panel.ignoresMouseEvents && clickThrough, "click through stays active")
+        togglePause(); check(panel.ignoresMouseEvents, "paused click through")
+        togglePause(); toggleClickThrough()
+        check(!panel.ignoresMouseEvents && !clickThrough, "click through recovery")
+        let savedCurious = defaults.object(forKey: "curious")
+        let savedReduce = reduceMotion
+        reduceMotion = false; curious = true
+        let nearby = NSPoint(x: panel.frame.maxX + 5, y: panel.frame.minY + panel.frame.height * 0.74)
+        let stamp = now
+        advance(at: stamp, pointer: nearby)
+        check(petView.pose == Pose(row: 9,column: 4), "follow right")
+        advance(at: stamp + 0.4, pointer: nearby)
+        check(petView.pose.row == 6, "approach paw")
+        advance(at: stamp + 2.4, pointer: nearby)
+        check(petView.pose.row == 7, "curious tilt")
+        toggleCuriosity(); advance(at: stamp + 3, pointer: nearby)
+        check(petView.pose.row == 0 && !defaults.bool(forKey: "curious"), "disable and persist")
+        toggleCuriosity(); toggleClickThrough(); advance(at: stamp + 4, pointer: nearby)
+        check(petView.pose.row == 0, "pass through suppresses curiosity")
+        toggleClickThrough()
+        if let savedCurious { defaults.set(savedCurious, forKey: "curious") }
+        else { defaults.removeObject(forKey: "curious") }
+        reduceMotion = savedReduce
         let savedEdgeSetting = defaults.object(forKey: "edgePeek")
         defaults.set(false, forKey: "edgePeek")
         check(!panel.isOpaque && panel.backgroundColor == .clear, "transparent panel")
@@ -534,7 +600,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
         petView.movePlacement(to: NSPoint(x: 150, y: 100))
         check(playback.started == runningStarted, "drag samples preserve run phase")
         petView.movePlacement(to: NSPoint(x: 130, y: 100))
-        check(playback.row == 2 && petView.pose.row == 2, "reversing drag starts run-left")
+        check(playback.started == runningStarted && playback.row == 2 && petView.pose.row == 2, "reversing drag starts run-left")
         petView.movePlacement(to: NSPoint(x: 130, y: 150))
         check(playback.row == 2, "vertical drag retains facing")
         petView.finishPlacement()
@@ -596,7 +662,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate {
             hidden = false; updateTimer()
             screenSleep(); check(timer == nil, "display sleep stops timer"); screenWake()
             check(makeMenu().items.contains(where: { $0.title == "Launch at login" || $0.title.contains("approval needed") }), "login setting")
-            let output: [String: Any] = ["passed": failures.isEmpty, "failures": failures, "version": "1.1.0", "posesLoaded": Artwork.counts.reduce(0,+), "platform": ProcessInfo.processInfo.operatingSystemVersionString, "test": "native AppKit playback, window, drag, edge tuck/hover/pop-out integration, hit-testing and timer smoke test", "notTested": ["physical mouse dragging and hover", "login registration", "Intel runtime", "other macOS releases", "notarization"]]
+            let output: [String: Any] = ["passed": failures.isEmpty, "failures": failures, "version": version, "posesLoaded": Artwork.counts.reduce(0,+), "platform": ProcessInfo.processInfo.operatingSystemVersionString, "test": "native AppKit curiosity, playback, window, drag, edge tuck/hover/pop-out integration, hit-testing and timer smoke test", "notTested": ["physical mouse dragging and hover", "login registration", "Intel runtime", "other macOS releases", "notarization"]]
             var reportPath = Bundle.main.object(forInfoDictionaryKey: "MaoduSmokeReport") as? String
             if let index = CommandLine.arguments.firstIndex(of: "--test-report"), index + 1 < CommandLine.arguments.count { reportPath = CommandLine.arguments[index + 1] }
             if let reportPath, let data = try? JSONSerialization.data(withJSONObject: output, options: [.prettyPrinted, .sortedKeys]) {

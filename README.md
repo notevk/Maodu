@@ -1,8 +1,8 @@
-# Maodu 1.1 · 贴边躲猫猫 · Peekaboo
+# Maodu 1.2 · 好奇心 · Curiosity
 
-把毛肚拖到屏幕边缘，他会藏起来偷看。鼠标靠近时，他会跳出来。
+毛肚会朝附近的鼠标看，抬爪、歪头，再回到待机。
 
-Drag Maodu to a screen edge and bring the pointer close to coax him out.
+Maodu follows a nearby pointer with 16 gaze directions, a raised paw and a curious head tilt.
 
 **历史归档 · Historical release** — [推荐下载最新版 / Get the latest release](https://github.com/notevk/Maodu/releases/latest)
 
@@ -10,7 +10,7 @@ macOS 13+ · 本地临时签名，未经 Apple 公证。历史版本可能包含
 
 Original archived app ZIP, ad-hoc signed and not notarized. Older builds may contain known bugs. Quit any running copy first. Verify the download with `shasum -a 256 -c SHA256SUMS.txt`.
 
-[MIT](https://github.com/notevk/Maodu/blob/v1.1/LICENSE) · [插画使用说明 / Artwork terms](https://github.com/notevk/Maodu/blob/v1.1/ARTWORK.md)
+[MIT](https://github.com/notevk/Maodu/blob/v1.2/LICENSE) · [插画使用说明 / Artwork terms](https://github.com/notevk/Maodu/blob/v1.2/ARTWORK.md)
 
 ## Build · 构建
 
