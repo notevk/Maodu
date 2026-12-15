@@ -49,3 +49,13 @@ For animation bugs, please include your macOS version, pet size and steps to rep
 代码和文档文字采用 [MIT](LICENSE) 许可。插画可随项目免费分享，详见[插画使用说明](ARTWORK.md)。
 
 Code and documentation text are licensed under [MIT](LICENSE). Artwork is free to share with the project under the [artwork terms](ARTWORK.md).
+
+## 致谢 · Acknowledgments
+
+感谢 OpenAI 的 ChatGPT 和 Codex 陪我一起把毛肚带到 Mac 桌面。从反复琢磨他躲在汉堡盒里偷偷看人的眼神，到编写 Swift 代码、测试每个动作，它们一路都在帮忙。
+
+也谢谢毛肚本人，负责提供灵感，偶尔配合拍照。🐾
+
+Thank you to OpenAI’s ChatGPT and Codex for helping me bring Maodu to the Mac desktop, from getting that little peek out of the burger box just right to writing Swift and testing the animations.
+
+And thanks to Maodu himself for the inspiration and the occasional willingness to pose. 🐾
