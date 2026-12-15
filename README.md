@@ -1,8 +1,8 @@
-# Maodu 1.0 · 初次见面 · Hello, Maodu
+# Maodu 1.1 · 贴边躲猫猫 · Peekaboo
 
-毛肚第一次住进 Mac 桌面。透明悬浮、拖动摆放，菜单栏爪印里可以调整设置。
+把毛肚拖到屏幕边缘，他会藏起来偷看。鼠标靠近时，他会跳出来。
 
-The first standalone Mac companion, with a transparent window, draggable placement and menu bar controls.
+Drag Maodu to a screen edge and bring the pointer close to coax him out.
 
 **历史归档 · Historical release** — [推荐下载最新版 / Get the latest release](https://github.com/notevk/Maodu/releases/latest)
 
@@ -10,7 +10,7 @@ macOS 13+ · 本地临时签名，未经 Apple 公证。历史版本可能包含
 
 Original archived app ZIP, ad-hoc signed and not notarized. Older builds may contain known bugs. Quit any running copy first. Verify the download with `shasum -a 256 -c SHA256SUMS.txt`.
 
-[MIT](https://github.com/notevk/Maodu/blob/v1.0/LICENSE) · [插画使用说明 / Artwork terms](https://github.com/notevk/Maodu/blob/v1.0/ARTWORK.md)
+[MIT](https://github.com/notevk/Maodu/blob/v1.1/LICENSE) · [插画使用说明 / Artwork terms](https://github.com/notevk/Maodu/blob/v1.1/ARTWORK.md)
 
 ## Build · 构建
 

@@ -2,15 +2,17 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 build_dir="${1:-$(mktemp -d "${TMPDIR:-/tmp}/maodu-build.XXXXXX")}"
+maodu_developer_dir="${DEVELOPER_DIR:-/Library/Developer/CommandLineTools}"
+if [[ ! -d "$maodu_developer_dir" ]]; then maodu_developer_dir="$(xcode-select -p)"; fi
 mkdir -p "$build_dir/Maodu.app/Contents/MacOS" "$build_dir/Maodu.app/Contents/Resources" "$build_dir/cache"
 cp -X Info.plist "$build_dir/Maodu.app/Contents/Info.plist"
 cp -X Resources/* "$build_dir/Maodu.app/Contents/Resources/"
 for arch in arm64 x86_64; do
-  xcrun swiftc -swift-version 5 -O -module-cache-path "$build_dir/cache" \
+  DEVELOPER_DIR="$maodu_developer_dir" xcrun swiftc -swift-version 5 -parse-as-library -O -module-cache-path "$build_dir/cache" \
     -target "$arch-apple-macos13.0" -framework AppKit -framework ServiceManagement \
-    Sources/main.swift -o "$build_dir/Maodu-$arch"
+    Sources/*.swift -o "$build_dir/Maodu-$arch"
 done
-lipo -create "$build_dir/Maodu-arm64" "$build_dir/Maodu-x86_64" -output "$build_dir/Maodu.app/Contents/MacOS/Maodu"
+DEVELOPER_DIR="$maodu_developer_dir" xcrun lipo -create "$build_dir/Maodu-arm64" "$build_dir/Maodu-x86_64" -output "$build_dir/Maodu.app/Contents/MacOS/Maodu"
 xattr -cr "$build_dir/Maodu.app"
 codesign --force --sign - "$build_dir/Maodu.app"
 codesign --verify --deep --strict "$build_dir/Maodu.app"
