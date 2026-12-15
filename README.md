@@ -1,8 +1,8 @@
 # Maodu · 毛肚 🐾
 
-毛肚是一只住在 Mac 桌面上的银虎斑。拖动他，他会跟着跑。把他藏到屏幕边缘，再把鼠标挪近一点，看看谁会先探出头来。
+毛肚是一只住在 Mac 桌面上的虎斑斑。拖动他，他会跟着跑。把他藏到屏幕边缘，再把鼠标挪近一点，看看谁会先探出头来。
 
-Maodu is a little silver tabby for your Mac. Drag him to a screen edge for a game of peekaboo, or let him nap while you work. Built with Swift and AppKit. Runs offline without an account, microphone, or ChatGPT.
+Maodu is a little silver tabby, American short for your Mac. Drag him to a screen edge for a game of peekaboo, or let him nap while you work. Built with Swift and AppKit. Runs offline without an account, microphone, or ChatGPT.
 
 ![Belly up and Happy dance · 露肚皮和跳舞](docs/motion.gif)
 
