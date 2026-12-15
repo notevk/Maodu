@@ -1,0 +1,51 @@
+# Maodu · 毛肚 🐾
+
+毛肚是一只住在 Mac 桌面上的银虎斑。拖动他，他会跟着跑。把他藏到屏幕边缘，再把鼠标挪近一点，看看谁会先探出头来。
+
+Maodu is a little silver tabby for your Mac. Drag him to a screen edge for a game of peekaboo, or let him nap while you work. Built with Swift and AppKit. Runs offline without an account, microphone, or ChatGPT.
+
+![Belly up and Happy dance · 露肚皮和跳舞](docs/motion.gif)
+
+[下载 Maodu 1.6.7 · Download for macOS](https://github.com/KUBIDONG/Maodu/releases/download/v1.6.7/Maodu-macOS-1.6.7.zip) · [所有版本 · Releases](https://github.com/KUBIDONG/Maodu/releases)
+
+## 安装 · Install
+
+支持 macOS 13 及以上，适用于 Apple 芯片和 Intel Mac。
+
+1. 在右侧 **Releases** 下载 `Maodu-macOS-1.6.7.zip`，解压后将 Maodu.app 拖到「应用程序」。更新前请先从菜单栏爪印退出旧版。
+2. 打开 Maodu.app。菜单栏的爪印可以调整大小、置顶、登录时启动，也可以暂停或退出。
+3. 此版本使用本地临时签名，未经 Apple 公证。若 macOS 阻止启动，可检查源码后按下方步骤自行构建。
+
+Requires macOS 13 or later. Download the app ZIP from **Releases**, unzip it, and drag Maodu.app to Applications. Quit any previous copy first. Use the paw in the menu bar for settings and Quit. The universal build is ad-hoc signed and not notarized. If macOS blocks it, review the code and build locally.
+
+## 试试看 · Try it
+
+- 拖到屏幕边缘，再靠近毛肚。Drag to an edge and hover to bring him back.
+- 在 **Maodu’s day** 打开 **Touch reactions**，摸摸头或肚子。Enable touch reactions for head pats and belly rubs.
+- 打开 **Secret Life**，试试 **Happy dance** 或 **Big Mac box**. Pick a dance or a surprise visit from inside a burger box.
+- 偏好设置保存在本机。Preferences stay on your Mac. No analytics or network requests.
+
+![Idle, wave, look up, turn, and sit · 毛肚的五种姿势](docs/poses.png)
+
+## 从源码构建 · Build from source
+
+在装有 Xcode 命令行工具的 Mac 上，从仓库根目录运行以下命令。Run from the repository root on macOS with Apple's Command Line Tools installed.
+
+```sh
+./Tests/test.sh
+./build.sh
+```
+
+脚本会输出生成的 Maodu.app 路径。The build prints the app path. No third-party packages are needed. Both arm64 and x86_64 are built. Version 1.6.7 was run on Apple silicon. Intel runtime testing remains open.
+
+## 参与开发 · Contributing
+
+欢迎提交问题和改进。动画问题请附上系统版本、毛肚尺寸和复现步骤，截图前请遮挡私人内容。
+
+For animation bugs, please include your macOS version, pet size and steps to reproduce. Crop private information from screenshots. Run the tests before submitting a pull request.
+
+## 许可 · License
+
+代码和文档文字采用 [MIT](LICENSE) 许可。插画可随项目免费分享，详见[插画使用说明](ARTWORK.md)。
+
+Code and documentation text are licensed under [MIT](LICENSE). Artwork is free to share with the project under the [artwork terms](ARTWORK.md).
