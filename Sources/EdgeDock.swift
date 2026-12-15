@@ -13,6 +13,7 @@ struct EdgeDock {
     }
     static let tuckDuration = 0.34
     static let popDuration = 0.64
+    var autoReturn = false
     let edge: ScreenEdge
     let workspace: NSRect
     let size: NSSize
@@ -87,7 +88,8 @@ struct EdgeDock {
             phase = .peeking; started = now
         }
         if phase == .peeking {
-            if !hoverRegion.contains(pointer) { hoverArmed = true }
+            if autoReturn && now - started >= 4 { phase = .popping; started = now }
+            else if !hoverRegion.contains(pointer) { hoverArmed = true }
             else if hoverArmed { phase = .popping; started = now }
         }
         if phase == .popping && (!animated || now - started >= Self.popDuration) { return nil }

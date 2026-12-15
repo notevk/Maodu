@@ -45,13 +45,15 @@ import AppKit
         do { try checkSprites(check) } catch { check(false, "sprite loading failed") }
         checkEdges(check)
         checkCuriosity(check)
+        checkExplorer(check)
+        if let path = ProcessInfo.processInfo.environment["MAODU_WALK"] { try! explorerDemo(path) }
         if let path = ProcessInfo.processInfo.environment["MAODU_DEMO"] { try! curiosityDemo(path) }
         if let index = CommandLine.arguments.firstIndex(of: "--resources"), index + 1 < CommandLine.arguments.count,
            let destination = CommandLine.arguments.firstIndex(of: "--render-dir"), destination + 1 < CommandLine.arguments.count {
             do { try renderEdgeChecks(resources: URL(fileURLWithPath: CommandLine.arguments[index + 1]), output: URL(fileURLWithPath: CommandLine.arguments[destination + 1])) }
             catch { check(false, "native rendering: \(error)") }
         }
-        let result: [String: Any] = ["passed": failures.isEmpty, "checks": checks, "failures": failures, "version": "1.2.0"]
+        let result: [String: Any] = ["passed": failures.isEmpty, "checks": checks, "failures": failures, "version": "1.3.0"]
         let data = try! JSONSerialization.data(withJSONObject: result, options: [.prettyPrinted, .sortedKeys])
         print(String(data: data, encoding: .utf8)!)
         if !failures.isEmpty { exit(1) }
