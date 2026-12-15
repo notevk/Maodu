@@ -118,11 +118,28 @@ struct EdgeDock {
 // Used by the actual NSView and by the native offscreen render checks.
 enum PetRenderer {
     static func draw(artwork: Artwork, pose: Pose, peek: NSImage?, headFraction: CGFloat,
-                     edge: ScreenEdge?, clip: NSRect?, bounds: NSRect, bob: CGFloat = 0) {
+                     edge: ScreenEdge?, clip: NSRect?, bounds: NSRect, bob: CGFloat = 0, habit:Habit? = nil, motion:Float = 0) {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
         if let clip { NSBezierPath(rect: clip.intersection(bounds)).addClip() }
         NSGraphicsContext.current?.imageInterpolation = .high
+        if pose.row == 11 {
+            let m = CGFloat(motion)
+            let tr = NSAffineTransform()
+            tr.translateX(by:bounds.midX,yBy:bounds.midY)
+            switch habit {
+            case .nap,.bed:
+                tr.translateX(by:0,yBy:bounds.height*0.005*m)
+                tr.scaleX(by:1+0.006*m,yBy:1+0.019*m)
+            case .dizzy: tr.rotate(byDegrees:17*m)
+            case .lift: tr.rotate(byDegrees:4*m)
+            case .dance,.tail,.roll:
+                tr.scaleX(by:m < 0 ? -1:1,yBy:1)
+                tr.rotate(byDegrees:6*m)
+            default: tr.rotate(byDegrees:3*m)
+            }
+            tr.translateX(by:-bounds.midX,yBy:-bounds.midY); tr.concat()
+        }
         if headFraction < 1 {
             artwork.image(pose).draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1 - headFraction)
         }

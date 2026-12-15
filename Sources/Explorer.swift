@@ -55,9 +55,11 @@ extension Companion {
         case 3: interval = 20...40
         default: nextTrip = .infinity; return
         }
-        nextTrip = now + Double.random(in:interval)
+        nextTrip = now + Double.random(in:interval)*routine.delay
     }
     func stopTrip() {
+        clearMoment()
+        finishZoom()
         if trip != nil {
             trip = nil
             petView.pose = Pose(row:0,column:0)
