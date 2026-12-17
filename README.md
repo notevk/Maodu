@@ -12,6 +12,10 @@ Maodu is a little silver tabby, American short for your Mac. Drag him to a scree
 
 ## 安装 · Install
 
+> **毛肚是菜单栏应用。** 启动后，请在屏幕顶部的菜单栏找爪印图标。点击爪印可以调整设置、暂停或退出。即使把毛肚固定在 Dock（程序坞）中，图标下方没有运行小圆点也属正常。
+>
+> **Maodu is a menu bar app.** After launch, look for the paw icon in the menu bar at the top of your screen. Click it to change settings, pause, or quit. Even if you pin Maodu to the Dock, it’s normal for the icon to have no running indicator dot.
+
 支持 macOS 13 及以上，适用于 Apple 芯片和 Intel Mac。
 
 1. 在右侧 **Releases** 下载 `Maodu-macOS-1.7.0.zip`，解压后将 Maodu.app 拖到「应用程序」。更新前请先从菜单栏爪印退出旧版。
