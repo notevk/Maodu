@@ -68,6 +68,7 @@ func checkLife(_ check:(Bool,String)->Void) throws {
         check(action.sample(0) != nil && action.sample(kind.duration) == nil,"finish \(kind)")
     }
     try checkGestures(art,check)
+    try checkDetail(art,check)
     guard let path = ProcessInfo.processInfo.environment["LIFE_DEMO"] else {return}
     let atlas = CGContext(data:nil,width:576,height:624,bitsPerComponent:8,bytesPerRow:2304,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
     atlas.setFillColor(CGColor(red:0.095,green:0.145,blue:0.20,alpha:1));atlas.fill(CGRect(x:0,y:0,width:576,height:624))
@@ -87,7 +88,7 @@ func checkLife(_ check:(Bool,String)->Void) throws {
     }
     NSGraphicsContext.restoreGraphicsState()
     try NSBitmapImageRep(cgImage:strip.makeImage()!).representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:path+"-strip.png"))
-    for width in [120,160,240] {
+    for width in [120,160,180,240] {
         let h = width*208/192
         let screen = CGContext(data:nil,width:5*width,height:2*h,bitsPerComponent:8,bytesPerRow:20*width,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
         for j in 0...1 {

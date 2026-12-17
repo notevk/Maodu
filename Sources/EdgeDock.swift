@@ -171,7 +171,7 @@ enum PetRenderer {
             tr.translateX(by:-bounds.midX,yBy:-bounds.midY); tr.concat()
         }
         if headFraction < 1 {
-            artwork.image(pose).draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1 - headFraction)
+            artwork.displayImage(pose,width:bounds.width).draw(in: bounds, from: .zero, operation: .sourceOver, fraction: 1 - headFraction)
         }
         if let peek, headFraction > 0 {
             NSGraphicsContext.saveGraphicsState()

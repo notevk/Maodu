@@ -57,6 +57,19 @@ final class Artwork {
         }
     }
     func image(_ pose: Pose) -> NSImage { images[PoseKey(row: pose.row, column: pose.column)]! }
+    private var detail = [PoseKey:NSImage]()
+    private var recent = [PoseKey]()
+    func displayImage(_ pose:Pose,width:CGFloat) -> NSImage {
+        guard width >= 179.5 else {return image(pose)}
+        let key = PoseKey(row:pose.row,column:pose.column)
+        recent.removeAll {$0 == key}
+        recent.append(key)
+        if let cached = detail[key] {return cached}
+        if recent.count > 32 {detail.removeValue(forKey:recent.removeFirst())}
+        let frame = DisplayDetail.regular(image(pose))
+        detail[key] = frame
+        return frame
+    }
     func isOpaque(_ pose: Pose, point: NSPoint, size: NSSize) -> Bool {
         guard point.x >= 0, point.y >= 0, point.x < size.width, point.y < size.height else { return false }
         if pose.row == 11 {
@@ -245,7 +258,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
     var edgePeekEnabled: Bool { defaults.object(forKey: "edgePeek") as? Bool ?? true }
     var size: CGFloat {
         let stored = defaults.double(forKey: "petWidth")
-        return [120.0, 160.0, 192.0, 240.0].contains(stored) ? stored : 160
+        return PetSize.width(stored)
     }
     var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
@@ -551,7 +564,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         menu.addItem(item("Peekaboo at screen edges", #selector(toggleEdgePeek), checked: edgePeekEnabled))
         if edgeDock != nil { menu.addItem(item("Pop out of hiding", #selector(bringOutOfHiding))) }
         let sizes = item("Size", nil), sizeMenu = NSMenu()
-        for (label, value) in [("Small",120), ("Medium",160), ("Original",192), ("Large",240)] {
+        for (label, value) in PetSize.choices {
             sizeMenu.addItem(item(label, #selector(changeSize(_:)), checked: Int(size) == value, tag: value))
         }
         sizes.submenu = sizeMenu; menu.addItem(sizes)
@@ -641,6 +654,12 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         togglePause(); check(panel.ignoresMouseEvents, "paused click through")
         togglePause(); toggleClickThrough()
         check(!panel.ignoresMouseEvents && !clickThrough, "click through recovery")
+        let options = makeMenu().item(withTitle:"Size")?.submenu?.items ?? []
+        check(options.map { $0.title } == ["Small","Regular"],"size choices")
+        for option in options {
+            changeSize(option)
+            check(petView.bounds.width == CGFloat(option.tag) && panel.frame.width == CGFloat(option.tag),"resize")
+        }
         let savedCurious = defaults.object(forKey: "curious")
         let savedReduce = reduceMotion
         reduceMotion = false; curious = true
