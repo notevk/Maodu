@@ -55,7 +55,7 @@ extension Companion {
         case 3: interval = 20...40
         default: nextTrip = .infinity; return
         }
-        nextTrip = now + Double.random(in:interval)*routine.delay
+        nextTrip = now + Double.random(in:interval)*routine.delay*nature.pace
     }
     func stopTrip() {
         clearMoment()
@@ -85,7 +85,7 @@ extension Companion {
     }
     func walk(at time:Double, pointer:NSPoint) -> Bool {
         if trip == nil {
-            guard time >= nextTrip, playback.row == 0, !clickThrough, petView.mouseStart == nil,
+            guard quietUntil == nil, time >= nextTrip, playback.row == 0, !clickThrough, petView.mouseStart == nil,
                   !panel.frame.insetBy(dx:-panel.frame.width*2.5,dy:-panel.frame.width*2.5).contains(pointer) else { return false }
             startTrip(time,manual:false)
         }

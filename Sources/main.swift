@@ -1,3 +1,4 @@
+import Combine
 import AppKit
 import ServiceManagement
 import QuartzCore
@@ -236,6 +237,11 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
     var displaySleeping = false
     var pauseBegan: TimeInterval?
     var reduceMotion = false
+    let objectWillChange = Combine.ObservableObjectPublisher()
+    var nature = Temperament.classic
+    var together = Date()
+    var quietUntil:Date?
+    var settingsWindow:NSWindow?
     var routine = Routine()
     var secrets = Secrets()
     var simulateSecrets = false
@@ -312,6 +318,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         workspace.addObserver(self, selector: #selector(screenWake), name: NSWorkspace.screensDidWakeNotification, object: nil)
         workspace.addObserver(self, selector: #selector(motionChanged), name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(screenChanged), name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        loadCompanion()
         playback.play(0, now: now); scheduleGesture()
         homeX = panel.frame.minX
         secrets.enabled = defaults.object(forKey:"secretLife") as? Bool ?? true
@@ -320,7 +327,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         routine.lastMorning = defaults.string(forKey:"lastMorning") ?? ""
         routine.lastDash = defaults.string(forKey:"lastDash") ?? ""
         routine.hour = Calendar.current.component(.hour,from:Date())
-        routine.nextActivity = now + 55
+        routine.nextActivity = now + 55*nature.pace
         touchEnabled = defaults.object(forKey:"touchEnabled") as? Bool ?? true
         frequency = defaults.object(forKey:"tripFrequency") as? Int ?? 2
         radius = defaults.object(forKey:"tripRadius") as? Int ?? 3
@@ -336,7 +343,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         panel.level = top ? .floating : .normal
         panel.collectionBehavior = allSpaces ? [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary] : [.moveToActiveSpace, .fullScreenAuxiliary, .stationary]
     }
-    func scheduleGesture() { nextGesture = now + Double.random(in: 18...38) }
+    func scheduleGesture() { nextGesture = now + Double.random(in: 18...38)*nature.pace }
     func updateTimer() {
         let shouldStop = hidden || (isPaused && edgeDock == nil) || displaySleeping
         if shouldStop {
@@ -368,6 +375,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         advance(at: now, pointer: NSEvent.mouseLocation)
     }
     func advance(at time: TimeInterval, pointer: NSPoint) {
+        if quietUntil != nil {expireQuiet(Date())}
         let edgeHandled = updateEdgeDock(at: time, pointer: pointer)
         if edgeHandled {
             // Edge playback owns the pose until the pop-out completes.
@@ -381,15 +389,15 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
             let index = Int(max(0, time - began) / 0.18)
             if index < 16 { petView.pose = Pose(row: 9 + index / 8, column: index % 8) }
             else { lookStarted = nil; playback.play(0, now: time); scheduleGesture() }
-        } else if !reduceMotion, !isPaused, checkDay(time,pointer) {
+        } else if !reduceMotion, !isPaused, quietUntil == nil, checkDay(time,pointer) {
             // Local routine never interrupts a direct gesture.
         } else if !reduceMotion, !isPaused, walk(at:time,pointer:pointer) {
             // The outing owns position and pose until interrupted.
         } else if !reduceMotion, !isPaused {
             if playback.row != 0 && time - playback.started >= playback.duration() { playback.play(0, now: time) }
-            let attention = curious && !clickThrough && playback.row == 0 && petView.mouseStart == nil
+            let attention = quietUntil == nil && curious && !clickThrough && playback.row == 0 && petView.mouseStart == nil
                 ? curiosity.update(at: time, pointer: pointer, frame: panel.frame) : nil
-            if attention == nil && time >= nextGesture && playback.row == 0 && petView.mouseStart == nil {
+            if quietUntil == nil && attention == nil && time >= nextGesture && playback.row == 0 && petView.mouseStart == nil {
                 let choices = playful ? [3, 4, 6, 7, 8] : [6, 7, 8]
                 playback.play(choices.randomElement()!, now: time); scheduleGesture()
             }
@@ -548,7 +556,10 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
     }
     func makeMenu() -> NSMenu {
         let menu = NSMenu(title: "Maodu")
-        let name = item("Maodu · 毛肚", nil); name.isEnabled = false; menu.addItem(name)
+        let days = Together.days(together,Date())
+        let name = item(chinese ? "毛肚 · 相伴第 \(days) 天" : "Maodu · Day \(days)", nil); name.isEnabled = false; menu.addItem(name)
+        menu.addItem(item(chinese ? "陪伴设置…" : "Companion Settings…",#selector(showSettings)))
+        if quietUntil != nil { menu.addItem(item(chinese ? "结束安静陪伴" : "End Quiet Time",#selector(endQuiet))) }
         menu.addItem(.separator())
         menu.addItem(item(hidden ? "Show Maodu" : "Hide Maodu", #selector(toggleVisibility)))
         menu.addItem(item(isPaused ? "Resume animations" : "Pause animations", #selector(togglePause)))
@@ -600,6 +611,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         stopTrip()
         bringOutOfHiding()
         defaults.set(sender.tag, forKey: "petWidth")
+        objectWillChange.send()
         let old = panel.frame
         panel.setFrame(NSRect(x: old.midX - size / 2, y: old.minY, width: size, height: size * 208 / 192), display: true)
         keepOnScreen(); homeX = panel.frame.minX; savePosition()
@@ -641,7 +653,7 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
         NSApp.activate(ignoringOtherApps: true); alert.runModal()
     }
     @objc func about() {
-        message("Maodu · 毛肚", "Your little silver tabby companion.\nVersion \(version) · macOS 13 or later\n\nTry Go Crazy Now for a burst of zoomies or Little Explorer for a walk. Move the pointer nearby and pause for a head tilt. Drag Maodu to see him run. Tap his head or chin. Hold for half a second to pick him up. Right-click him or use the paw in the menu bar for options.\n\n73 original poses and 16 new poses. Runs entirely on your Mac, without ChatGPT, typing, voice, accounts or internet.\n\nThis personal build is ad-hoc signed, not Apple-notarized. Launch at login is optional and off until you enable it.")
+        message("Maodu · 毛肚", "Your little silver tabby companion.\nVersion \(version) (Build \(Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "dev")) · macOS 13 or later\n\nTry Go Crazy Now for a burst of zoomies or Little Explorer for a walk. Move the pointer nearby and pause for a head tilt. Drag Maodu to see him run. Tap his head or chin. Hold for half a second to pick him up. Right-click him or use the paw in the menu bar for options.\n\n73 original poses and 16 new poses. Runs entirely on your Mac, without ChatGPT, typing, voice, accounts or internet.\n\nThis personal build is ad-hoc signed, not Apple-notarized. Launch at login is optional and off until you enable it.")
     }
     @objc func quit() { NSApp.terminate(nil) }
     func applicationWillTerminate(_ notification: Notification) { timer?.invalidate(); savePosition() }
@@ -845,7 +857,27 @@ final class Companion: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuIt
             hidden = false; updateTimer()
             screenSleep(); check(timer == nil, "display sleep stops timer"); screenWake()
             check(makeMenu().items.contains(where: { $0.title == "Launch at login" || $0.title.contains("approval needed") }), "login setting")
-            let output: [String: Any] = ["passed": failures.isEmpty, "failures": failures, "version": version, "posesLoaded": Artwork.counts.reduce(0,+)+16, "platform": ProcessInfo.processInfo.operatingSystemVersionString, "test": "native AppKit secret play, box, bed, touch, pickup, landing, zoomies, walking, interruption, home, curiosity, playback, window, drag, edge tuck/hover/pop-out integration, hit-testing and timer smoke test", "notTested": ["physical mouse dragging and hover", "login registration", "Intel runtime", "other macOS releases", "notarization"]]
+            setNature(.mellow)
+            check(defaults.integer(forKey:"nature")==0,"mellow persists")
+            setNature(.classic)
+            setQuiet(25)
+            nextGesture = 0; nextTrip = 0
+            advance(at:now,pointer:NSPoint(x:-9999,y:-9999))
+            check(trip == nil && moment == nil && playback.row == 0,"quiet suppresses play")
+            expireQuiet(Date().addingTimeInterval(1600))
+            check(quietUntil == nil && nextGesture > now,"quiet expires without burst")
+            let prior = together
+            finishFirstMet(Together.birthday,confirmed:false)
+            check(together == prior,"cancel date edit")
+            finishFirstMet(Together.birthday,confirmed:true)
+            check(together == Together.birthday && defaults.object(forKey:"together") as? Date == together,"save date")
+            finishFirstMet(prior,confirmed:true)
+            let testView = settingsView()
+            check(testView.fittingSize.width == 420,"settings layout")
+            if let path = Bundle.main.object(forInfoDictionaryKey:"MaoduSmokeReport") as? String {
+                captureSettings(at:URL(fileURLWithPath:path).deletingLastPathComponent())
+            }
+            let output: [String: Any] = ["passed": failures.isEmpty, "failures": failures, "version": version, "posesLoaded": Artwork.counts.reduce(0,+)+16, "platform": ProcessInfo.processInfo.operatingSystemVersionString, "test": "personality, quiet time, settings, native AppKit secret play, box, bed, touch, pickup, landing, zoomies, walking, interruption, home, curiosity, playback, window, drag, edge tuck/hover/pop-out integration, hit-testing and timer smoke test", "notTested": ["physical mouse dragging and hover", "login registration", "Intel runtime", "other macOS releases", "notarization"]]
             var reportPath = Bundle.main.object(forInfoDictionaryKey: "MaoduSmokeReport") as? String
             if let index = CommandLine.arguments.firstIndex(of: "--test-report"), index + 1 < CommandLine.arguments.count { reportPath = CommandLine.arguments[index + 1] }
             if let reportPath, let data = try? JSONSerialization.data(withJSONObject: output, options: [.prettyPrinted, .sortedKeys]) {

@@ -8,7 +8,7 @@ Maodu is a little silver tabby, American short for your Mac. Drag him to a scree
 
 ![Belly up and Happy dance · 露肚皮和跳舞](docs/motion.gif)
 
-[下载 Maodu 1.7.0 · Download for macOS](https://github.com/notevk/Maodu/releases/download/v1.7/Maodu-macOS-1.7.0.zip) · [所有版本 · Releases](https://github.com/notevk/Maodu/releases)
+[下载 Maodu 2.0.0 · Download for macOS](https://github.com/notevk/Maodu/releases/download/v2.0/Maodu-macOS-2.0.0.zip) · [所有版本 · Releases](https://github.com/notevk/Maodu/releases)
 
 ## 安装 · Install
 
@@ -18,11 +18,23 @@ Maodu is a little silver tabby, American short for your Mac. Drag him to a scree
 
 支持 macOS 13 及以上，适用于 Apple 芯片和 Intel Mac。
 
-1. 在右侧 **Releases** 下载 `Maodu-macOS-1.7.0.zip`，解压后将 Maodu.app 拖到「应用程序」。更新前请先从菜单栏爪印退出旧版。
+1. 在右侧 **Releases** 下载 `Maodu-macOS-2.0.0.zip`，解压后将 Maodu.app 拖到「应用程序」。更新前请先从菜单栏爪印退出旧版。
 2. 打开 Maodu.app。菜单栏的爪印可以调整大小、置顶、登录时启动，也可以暂停或退出。
 3. 此版本使用本地临时签名，未经 Apple 公证。若 macOS 阻止启动，可检查源码后按下方步骤自行构建。
 
 Requires macOS 13 or later. Download the app ZIP from **Releases**, unzip it, and drag Maodu.app to Applications. Quit any previous copy first. Use the paw in the menu bar for settings and Quit. The universal build is ad-hoc signed and not notarized. If macOS blocks it, review the code and build locally.
+
+## 陪伴设置 · Companion Settings
+
+点击菜单栏爪印，选择 **陪伴设置**。在「慵懒、自然、活泼」之间切换，改变毛肚出门散步的频率和偏爱的小游戏。「自然」沿用熟悉的节奏。
+
+需要专心时，开启 **25、50 或 90 分钟**的安静陪伴。毛肚会暂停自主活动，依然会眨眼，也会回应你的抚摸。时间到了自动恢复，随时可以提前结束。
+
+毛肚的生日是 **2019 年 2 月 18 日**。陪伴天数从首次运行 2.0 算起。老朋友可以点「相遇日」旁的「修改」，选好日期再点「确认」。生日与相遇日分开记录。
+
+Open **Companion Settings** from the menu bar paw. Choose Mellow, Natural or Lively to change how often Maodu explores and which games he prefers. Quiet time pauses automatic activities for 25, 50 or 90 minutes while keeping touch reactions and blinking. To count your days together from an earlier date, choose **First met → Edit → Save**. Settings stay on your Mac.
+
+<img src="docs/settings.png" width="350" alt="毛肚的陪伴设置"> <img src="docs/quiet.png" width="350" alt="Quiet time with Maodu">
 
 ## 试试看 · Try it
 
@@ -45,7 +57,7 @@ Requires macOS 13 or later. Download the app ZIP from **Releases**, unzip it, an
 ./build.sh
 ```
 
-脚本会输出生成的 Maodu.app 路径。The build prints the app path. No third-party packages are needed. Both arm64 and x86_64 are built. Version 1.7.0 was run on Apple silicon. Intel runtime testing remains open.
+脚本会输出生成的 Maodu.app 路径。The build prints the app path. No third-party packages are needed. Both arm64 and x86_64 are built. Version 2.0.0 was run on Apple silicon. Intel runtime testing remains open.
 
 ## 参与开发 · Contributing
 

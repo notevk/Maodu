@@ -33,7 +33,7 @@ extension Companion {
             play(3); return true
         }
         guard t >= routine.nextActivity, !panel.frame.insetBy(dx:-size,dy:-size).contains(pointer) else {return false}
-        routine.nextActivity = t+Double.random(in:routine.quiet ? 65...120 : 100...200)
+        routine.nextActivity = t+Double.random(in:routine.quiet ? 65...120 : 100...200)*nature.pace
         if routine.midnight && routine.hour < 2 && routine.lastDash != day && !clickThrough && frequency != 0 {
             routine.lastDash = day; defaults.set(day,forKey:"lastDash")
             if Int.random(in:0..<5) == 0 {goCrazyNow(); return true}

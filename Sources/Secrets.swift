@@ -25,7 +25,7 @@ struct Secrets {
 
 extension Companion {
     func secretTick(_ t:Double,_ p:NSPoint) -> Bool {
-        guard secrets.enabled,!clickThrough,!testing || simulateSecrets else {return false}
+        guard quietUntil == nil,secrets.enabled,!clickThrough,!testing || simulateSecrets else {return false}
         let busy = moment != nil || playback.row != 0 || trip != nil || petView.mouseStart != nil ||
             panel.frame.insetBy(dx:-size,dy:-size).contains(p)
         let performing = moment?.automatic == true && moment?.kind.isSecret == true
@@ -34,7 +34,7 @@ extension Companion {
         case .caught:
             performHabit(.innocent,at:t)
         case .perform:
-            let choices:[Habit] = routine.quiet ? [.bed,.bed,.box,.roll] : [.tail,.dance,.roll,.box,.bed]
+            let choices:[Habit] = routine.quiet ? [.bed,.bed,.box,.roll] : nature.gifts
             performHabit(choices.randomElement()!,at:t,automatic:true)
         }
         return true

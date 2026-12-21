@@ -69,6 +69,15 @@ func checkLife(_ check:(Bool,String)->Void) throws {
     }
     try checkGestures(art,check)
     try checkDetail(art,check)
+    check(Temperament.mellow.pace > Temperament.classic.pace && Temperament.lively.pace < 1,"different cadence")
+    check(!Temperament.mellow.gifts.contains(.dance) && Temperament.lively.gifts.contains(.dance),"preferred games")
+    let calendar = Calendar(identifier:.gregorian)
+    check(Together.label(Together.birthday,zh:true) == "2019年2月18日","birthday")
+    let anniversary = calendar.date(from:DateComponents(year:2027,month:2,day:18))!
+    check(Together.age(on:anniversary.addingTimeInterval(-1)) == 7 && Together.age(on:anniversary) == 8,"birthday rollover")
+    let today = Date()
+    check(Together.days(today,today)==1 && Together.days(today.addingTimeInterval(90000),today)==1,"first day and clock change")
+    check(Together.days(Calendar.current.date(byAdding:.day,value:-99,to:today)!,today)==100,"hundred days")
     guard let path = ProcessInfo.processInfo.environment["LIFE_DEMO"] else {return}
     let atlas = CGContext(data:nil,width:576,height:624,bitsPerComponent:8,bytesPerRow:2304,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
     atlas.setFillColor(CGColor(red:0.095,green:0.145,blue:0.20,alpha:1));atlas.fill(CGRect(x:0,y:0,width:576,height:624))
